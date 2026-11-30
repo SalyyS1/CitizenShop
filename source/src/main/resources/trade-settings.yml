@@ -1,0 +1,27 @@
+# =================================================================
+# CitizenShop Trade Settings
+# =================================================================
+#
+# Item matching uses one fixed rule (the old nbt-matching-mode option was removed):
+# - MMOItems: matched by TYPE + ID only. Gems, upgrades, stats and lore changes are ignored.
+# - Other items: everything on the shop item must be on the player's item, exactly.
+#   The player's item may only ADD things (e.g. AdvancedEnchantments lines/data):
+#   same material + CustomModelData, identical name (colors included), every shop
+#   lore line present with colors in the same order, shop enchants at >= level,
+#   not more damaged, and all hidden data (NBT) of the shop item with the same values.
+#   Ignored: anvil repair cost and attribute modifiers with amount 0.
+# - A linked MMOItem requires its exact TYPE + ID.
+# - A named legacy snapshot with lore can accept the matching MMOItem when its material
+#   and normalized name resolve to a unique template. Link the exact ID if several match.
+
+trade:
+  # Print item comparison details to the console
+  debug-nbt-matching: false
+
+  extra-storage:
+    # Use the player's own active ExtraStorage after their inventory.
+    withdraw: true
+    # Store unmodified rewards allowed by ExtraStorage's pickup settings and filters.
+    deposit: true
+    # Limit a single bulk exchange while storage is active (1-1024).
+    max-trades-per-click: 128

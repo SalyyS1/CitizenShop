@@ -1,0 +1,47 @@
+name: CitizenShop
+version: '${project.version}'
+main: org.quang1807.citizenstrade.CitizenShop
+api-version: '1.20'
+description: Professional NPC trading plugin with Citizens integration
+author: quang1807
+website: https://github.com/Fin12n/FancyShop
+
+depend:
+  - Citizens
+  - Vault
+
+softdepend:
+  - PlayerPoints
+  - MMOItems
+  - MythicLib
+  - ExtraStorage
+
+commands:
+  ct:
+    description: CitizenShop main command
+    usage: /ct [edit|reload|debug]
+    aliases: [citizentrade, ctrade, citizenshop]
+
+permissions:
+  citizenshop.admin:
+    description: Manage NPC trades
+    default: op
+  citizenshop.reload:
+    description: Reload CitizenShop configuration and trades
+    default: op
+  citizenshop.use:
+    description: Use NPC shops
+    default: true
+  citizentrade.admin:
+    description: Legacy alias for citizenshop.admin
+    default: op
+    children:
+      citizenshop.admin: true
+  citizentrade.reload:
+    description: Legacy alias for citizenshop.reload
+    default: false
+    children:
+      citizenshop.reload: true
+  citizentrade.use:
+    description: Legacy NPC shop permission (an explicit denial still blocks access)
+    default: true

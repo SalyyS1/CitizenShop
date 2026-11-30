@@ -1,0 +1,9 @@
+# Local workspace and internal notes
+/.claude-terminal
+/.idea/
+/source/.idea/
+/plans/
+
+# Plugin binaries and build output
+/*.jar
+/source/target/

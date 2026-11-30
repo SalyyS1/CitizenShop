@@ -1,0 +1,338 @@
+# =================================================================
+# CitizenShop Enhanced Multi-Item - GUI Configuration
+# Với menu nhỏ hơn, các ô mặc định nằm ngoài kích thước menu sẽ không hiển thị.
+# =================================================================
+
+# Giao diện chính khi người chơi nhấn vào NPC
+npc-shop:
+  title: "&1&lTrao Đổi"
+  size: 54
+  # Mặc định cho người chơi chưa bấm nút "Giữ trang": false = luôn mở trang 1, true = nhớ trang cũ.
+  # Mỗi người chơi tự bật/tắt bằng nút remember-page-toggle trong shop.
+  remember-last-page: false
+
+  # Bố cục giao dịch: mỗi dòng dưới đây là 1 giao dịch trên một trang.
+  #   required: các ô hiện vật phẩm/tiền/điểm yêu cầu (theo thứ tự)
+  #   arrow:    ô mũi tên (-1 = không hiện)
+  #   reward:   ô phần thưởng, người chơi bấm vào ô này để trao đổi
+  # Thêm/bớt dòng để đổi số giao dịch mỗi trang. Các ô giao dịch và điều khiển không được trùng nhau.
+  # Nền decorative được vẽ trước và không tạo hành động khi bấm.
+  trade-rows:
+    - {required: [2, 3], arrow: 4, reward: 5}
+    - {required: [11, 12], arrow: 13, reward: 14}
+    - {required: [20, 21], arrow: 22, reward: 23}
+    - {required: [29, 30], arrow: 31, reward: 32}
+    - {required: [38, 39], arrow: 40, reward: 41}
+    - {required: [47, 48], arrow: 49, reward: 50}
+  arrow-item:
+    material: "ARROW"
+    name: "&e&l→"
+    show-availability: true
+  empty-trade-slot:
+    material: "GRAY_STAINED_GLASS_PANE"
+    name: " "
+
+  decorative:
+    # Lấp đầy toàn bộ GUI bằng kính xanh làm nền (LOẠI TRỪ các slot điều hướng)
+    background:
+      material: "BLUE_STAINED_GLASS_PANE"
+      name: " "
+      # Loại bỏ slots 7, 16, 25, 34, 43, 52 để tránh che mũi tên
+      slots: [0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,17,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,44,45,46,47,48,49,50,51,53]
+
+  # Bảng điều khiển. Đổi "slot" để dời nút, slot: -1 để ẩn nút.
+  control-panel:
+    placeholder:
+      material: "BLUE_STAINED_GLASS_PANE"
+      name: " "
+    prev-page:
+      slot: 7
+      material: "ARROW"
+      name: "&a&l« Trang Trước"
+      lore:
+        - "&7Click để xem trang trước"
+    next-page:
+      slot: 25
+      material: "ARROW"
+      name: "&a&lTrang Sau »"
+      lore:
+        - "&7Click để xem trang sau"
+    page-info:
+      slot: 16
+      material: "PAPER"
+      name: "&e&lTrang {current_page}/{total_pages}"
+      lore:
+        - "&7Tổng số giao dịch hiện có"
+    player-info:
+      slot: 34
+      material: "PLAYER_HEAD"
+      name: "&b&lThông tin cá nhân"
+    help:
+      slot: 43
+      material: "BOOK"
+      name: "&d&lHướng dẫn"
+      lore:
+        - "&7- Chuột Trái để trao đổi 1 lần."
+        - "&7- Shift + Chuột Trái để trao đổi"
+        - "&7  tất cả số lượng có thể."
+    # Nút bật/tắt giữ trang của từng người chơi. Mặc định nằm chung ô với "Trang Trước":
+    # chỉ hiện ở trang 1, sang trang khác thì nhường chỗ cho nút Trang Trước.
+    remember-page-toggle:
+      slot: 7
+      material: "CLOCK"
+      name: "&e&lGiữ trang: {state}"
+      state-on: "&aBẬT"
+      state-off: "&cTẮT"
+      lore:
+        - "&7BẬT: lần sau mở NPC sẽ về trang đang xem."
+        - "&7TẮT: lần sau mở NPC luôn về trang 1."
+        - "&eClick để đổi"
+    close:
+      slot: 52
+      material: "BARRIER"
+      name: "&c&lĐóng"
+
+# =================================================================
+# Admin GUIs - Không thay đổi nhiều
+# =================================================================
+
+# GUI chọn NPC để chỉnh sửa
+npc-selection:
+  title: "&9&lChọn NPC để chỉnh sửa"
+  size: 54
+  npc-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+  npc-item:
+    material: "VILLAGER_SPAWN_EGG"
+    name: "&e&l{npc_name}"
+    lore:
+      - "&7ID: {npc_id}"
+      - "&7Trạng thái: {status}"
+      - "&7Giao dịch: &f{trade_count}"
+      - ""
+      - "&a&lClick để quản lý giao dịch!"
+  status:
+    configured: "&a✓ Đã cấu hình"
+    not-configured: "&c✗ Chưa cấu hình"
+  pagination:
+    prev-button:
+      slot: 48
+      material: ARROW
+      name: "&c&l← Trang trước"
+    next-button:
+      slot: 50
+      material: ARROW
+      name: "&a&lTrang sau →"
+    page-info-item:
+      slot: 49
+      material: BOOK
+      name: "&e&lTrang {current_page}/{total_pages}"
+      lore:
+        - "&7Tổng số NPC: &f{total_npcs}"
+  decorative:
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      name: " "
+      slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 51, 52, 53]
+
+# GUI quản lý giao dịch của một NPC
+npc-trade-management:
+  title: "&6&lQuản lý: {npc_id}"
+  size: 54
+
+  # Ô hiển thị: mỗi ô chứa một giao dịch; thứ tự danh sách quyết định thứ tự trên trang.
+  # Không đặt trùng với nút điều khiển; slot: -1 ẩn nút điều khiển.
+  trade-display-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+
+  # Control buttons
+  add-button:
+    slot: 40
+    material: EMERALD
+    name: "&a&lThêm giao dịch mới"
+    lore:
+      - "&7Click để tạo giao dịch mới."
+
+  back-button:
+    slot: 4
+    material: BARRIER
+    name: "&c&lQuay lại"
+
+  reorder-button:
+    slot: 6
+    material: HOPPER
+    name: "&d&lSắp xếp lại ID"
+    lore:
+      - "&7Click để sắp xếp lại tất cả"
+      - "&7ID trades theo thứ tự 1, 2, 3..."
+
+  # Pagination controls
+  pagination:
+    prev-button:
+      slot: 48
+      material: ARROW
+      name: "&a&l← Trang trước"
+
+    next-button:
+      slot: 50
+      material: ARROW
+      name: "&a&lTrang sau →"
+
+    page-info:
+      slot: 49
+      material: BOOK
+      name: "&e&lTrang {current_page}/{total_pages}"
+      lore:
+        - "&7Tổng trades: &f{total_trades}"
+        - "&7Trades trang này: &f{page_trades}"
+
+  decorative:
+    border:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+      # Cập nhật slots để tránh conflict với trade display area và pagination
+      slots: [0, 1, 2, 3, 5, 7, 8, 9, 17, 18, 26, 27, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 51, 52, 53]
+
+# GUI chọn loại giao dịch
+trade-type-selection:
+  title: "&6&lChọn loại giao dịch"
+  size: 27
+  item-trade:
+    slot: 11
+    material: CHEST
+    name: "&e&lGiao dịch Vật phẩm"
+    lore:
+      - "&7Đổi vật phẩm lấy vật phẩm khác."
+  money-trade:
+    slot: 13
+    material: GOLD_INGOT
+    name: "&6&lGiao dịch Tiền"
+    lore:
+      - "&7Đổi tiền lấy vật phẩm/điểm."
+  point-trade:
+    slot: 15
+    material: EXPERIENCE_BOTTLE
+    name: "&b&lGiao dịch Điểm"
+    lore:
+      - "&7Đổi điểm lấy vật phẩm/tiền."
+  decorative:
+    border:
+      material: GRAY_STAINED_GLASS_PANE
+      name: " "
+      slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+
+# GUI chỉnh sửa một giao dịch
+trade-edit:
+  title: "&2&lChỉnh sửa giao dịch"
+  size: 54
+
+  # Các ô có thể đặt vật phẩm yêu cầu (bên trái)
+  required-item-slots: [10, 11, 12, 19, 20, 21, 28, 29, 30]
+
+  # Các ô có thể đặt vật phẩm thưởng (bên phải)
+  reward-item-slots: [14, 15, 16, 23, 24, 25, 32, 33, 34]
+
+  # Vị trí cố định cho các nút cài đặt tiền tệ
+  required-money-slot: 37
+  required-points-slot: 38
+  reward-money-slot: 41
+  reward-points-slot: 42
+
+  # Vật phẩm hiển thị khi CHƯA có yêu cầu tiền
+  add-money-item:
+    material: "GOLD_INGOT"
+    name: "&6&lThêm/Sửa yêu cầu Tiền"
+    lore:
+      - "&7Click trái để đặt số tiền."
+      - "&7Click phải để xóa."
+
+  # Vật phẩm hiển thị khi CHƯA có yêu cầu điểm
+  add-points-item:
+    material: "EXPERIENCE_BOTTLE"
+    name: "&b&lThêm/Sửa yêu cầu Điểm"
+    lore:
+      - "&7Click trái để đặt số điểm."
+      - "&7Click phải để xóa."
+
+  next-tier-title: "&2Chỉnh sửa giao dịch · Bậc tiếp theo"
+  inspect-button:
+    slot: 2
+    material: SPYGLASS
+    name: "&aSoi nguyên liệu"
+    lore:
+      - "&7Chọn ô yêu cầu và bấm món trong túi để thử."
+  next-tier-button:
+    slot: 6
+    material: SMITHING_TABLE
+    name: "&aTạo bậc tiếp theo"
+    lore:
+      - "&7Dùng phần thưởng bậc này làm nguyên liệu bậc mới."
+  next-tier-unavailable:
+    slot: 6
+    material: GRAY_DYE
+    name: "&7Tạo bậc tiếp theo"
+    lore:
+      - "&7Công thức nguồn cần có phần thưởng vật phẩm."
+  item-input-help:
+    material: BOOK
+    name: "&eCách chỉnh vật phẩm"
+    lore:
+      - "&7Bấm trái vào đồ trong túi: thêm vào Yêu cầu."
+      - "&7Bấm phải: thêm vào Phần thưởng."
+      - "&7Giữ Shift để lấy số lượng của cả stack."
+      - "&7Ô trên: trái sửa số lượng, phải xóa khỏi bản nháp."
+
+  # Các nút điều khiển
+  save-button:
+    slot: 8
+    material: EMERALD
+    name: "&a&lLưu giao dịch"
+  back-button:
+    slot: 0
+    material: BARRIER
+    name: "&c&lQuay lại"
+  # Chỉ hiện khi server có MMOItems
+  mmoitems-button:
+    slot: 4
+    material: DIAMOND_SWORD
+    name: "&b&lThêm từ MMOItems"
+    lore:
+      - "&7Mở danh sách MMOItems giống /mi browse."
+      - "&7Chuột trái: thêm vào &eYêu cầu"
+      - "&7Chuột phải: thêm vào &6Phần thưởng"
+      - "&7Shift: thêm nguyên stack. Bấm lại để tăng số lượng."
+      - "&8Bấm đồ MMOItems trong túi để lấy mẫu theo TYPE + ID."
+
+  # Viền trang trí đơn giản
+  decorative:
+    border:
+      material: "BLACK_STAINED_GLASS_PANE"
+      name: " "
+      slots: [1,2,3,4,5,6,7,9,17,18,26,27,35,36,44,45,46,47,48,49,50,51,52,53]
+
+# =================================================================
+# Menu chọn MMOItems (mở từ nút "Thêm từ MMOItems" trong GUI chỉnh sửa)
+# =================================================================
+mmoitems-browser:
+  types-title: "&8MMOItems - Chọn loại"
+  items-title: "&8MMOItems - {type}"
+  filler:
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+  back-to-types:
+    material: ARROW
+    name: "&e&l« Về danh sách loại"
+  prev-page:
+    material: ARROW
+    name: "&a&l« Trang trước"
+  next-page:
+    material: ARROW
+    name: "&a&lTrang sau »"
+  info:
+    material: BOOK
+    name: "&e&lTrang {current_page}/{total_pages}"
+    lore:
+      - "&7Chuột trái: thêm vào &eYêu cầu"
+      - "&7Chuột phải: thêm vào &6Phần thưởng"
+      - "&7Shift: nguyên stack. Bấm lại để tăng số lượng."
+  back-to-trade:
+    material: EMERALD
+    name: "&a&lVề giao dịch đang sửa"
