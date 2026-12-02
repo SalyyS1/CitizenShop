@@ -8,18 +8,28 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.logging.Level;
 
-public class CommandManager implements CommandExecutor, org.bukkit.command.TabCompleter {
+public class CommandManager implements CommandExecutor, org.bukkit.command.TabCompleter, Listener {
 
     private final CitizenShop plugin;
+    private final DataLoadNotice notices;
 
     public CommandManager(CitizenShop plugin) {
         this.plugin = plugin;
+        this.notices = new DataLoadNotice(plugin.getConfigManager(), plugin.getTradeDataManager());
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        notices.warn(event.getPlayer());
     }
 
     @Override
@@ -31,8 +41,10 @@ public class CommandManager implements CommandExecutor, org.bukkit.command.TabCo
         }
         Player player = (Player) sender;
         if (args.length == 0) {
-            if (ShopPermissions.canManage(player)) plugin.getGuiManager().openNpcSelectionGUI(player);
-            else sendPermissionDenied(player);
+            if (ShopPermissions.canManage(player)) {
+                notices.warn(player);
+                plugin.getGuiManager().openNpcSelectionGUI(player);
+            } else sendPermissionDenied(player);
             return true;
         }
 
@@ -44,6 +56,11 @@ public class CommandManager implements CommandExecutor, org.bukkit.command.TabCo
                 }
                 boolean reloaded = plugin.reloadSafely();
                 player.sendMessage(plugin.getConfigManager().getMessage(reloaded ? "config-reloaded" : "config-reload-failed"));
+                if (!reloaded) notices.warn(player);
+                break;
+            case "status":
+                if (DataLoadNotice.canView(player)) notices.show(player, args.length > 1 ? args[1] : "1");
+                else sendPermissionDenied(player);
                 break;
             case "help":
                 sendHelpMessage(player);
@@ -53,7 +70,12 @@ public class CommandManager implements CommandExecutor, org.bukkit.command.TabCo
                     sendPermissionDenied(player);
                     break;
                 }
-                convertMmoItems(player, args.length > 1 && args[1].equalsIgnoreCase("confirm"));
+                boolean confirm = args.length > 1 && args[1].equalsIgnoreCase("confirm");
+                if (confirm && !plugin.getTradeDataManager().getLoadIssues().isEmpty()) {
+                    notices.show(player, "1");
+                    break;
+                }
+                convertMmoItems(player, confirm);
                 break;
             default:
                 player.sendMessage(plugin.getConfigManager().getMessage("unknown-command"));
@@ -131,6 +153,7 @@ public class CommandManager implements CommandExecutor, org.bukkit.command.TabCo
         if (args.length == 1) {
             options.add("help");
             if (ShopPermissions.canReload(player)) options.add("reload");
+            if (DataLoadNotice.canView(player)) options.add("status");
             if (ShopPermissions.canManage(player)) options.add("convertmmo");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("convertmmo") && ShopPermissions.canManage(player)) {
             options.add("confirm");
@@ -165,6 +188,7 @@ public class CommandManager implements CommandExecutor, org.bukkit.command.TabCo
         player.sendMessage(color("&6&l=== CitizenShop Commands ==="));
         player.sendMessage(color("&e/ct help &7- Show this help message"));
         if (ShopPermissions.canReload(player)) player.sendMessage(color("&e/ct reload &7- Reload plugin configuration"));
+        if (DataLoadNotice.canView(player)) player.sendMessage(color("&e/ct status [trang] &7- Xem lỗi nạp dữ liệu và cách sửa"));
         if (ShopPermissions.canManage(player)) {
             player.sendMessage(color("&e/ct &7- Open trade management GUI"));
             player.sendMessage(color("&e/ct convertmmo &7- Xem trước: đồ cũ nào sẽ được chuyển thành MMOItems"));

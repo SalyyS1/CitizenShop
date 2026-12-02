@@ -53,12 +53,13 @@ Automatically generated file that stores all NPC trade configurations.
 
 - `/ct` - Open the NPC selection GUI (requires `citizenshop.admin` permission)
 - `/ct reload` - Reload plugin configuration (requires `citizenshop.reload` permission)
+- `/ct status [page]` - Show data loading issues in game (requires admin or reload permission)
 - `/ct help` - Display help information
 
 ## Permissions
 
 - `citizenshop.admin` - Manage trades (operators by default; legacy grant: `citizentrade.admin`).
-- `citizenshop.reload` - Reload configuration and trades independently of admin access (operators by default; legacy grant: `citizentrade.reload`). A failed reload keeps the previous live configuration and catalog; check the console before saving again.
+- `citizenshop.reload` - Reload configuration and trades independently of admin access (operators by default; legacy grant: `citizentrade.reload`). A failed reload keeps the previous live configuration and catalog. Use `/ct status` to find the file and entry to fix.
 - `citizenshop.use` - Use NPC shops (allowed by default). Denying either this node or `citizentrade.use` blocks access.
 
 ## Usage
@@ -118,7 +119,7 @@ There is one fixed matching rule (the old `strict`/`basic`/`flexible`/`mmoitems`
 - `npc-shop.control-panel.<button>.slot`: move a button, or `-1` to hide it.
 - `npc-shop.arrow-item.show-availability`: shows one-exchange costs and shortages on visible arrows by default.
 - `npc-shop.remember-last-page`: `false` (default) always opens the shop on page 1.
-- Settings missing from an older `gui.yml` fall back to the plugin's built-in defaults. Startup and reload reject invalid layouts, such as overlapping active slots; the console identifies the setting to correct.
+- Settings missing from an older `gui.yml` fall back to the plugin's built-in defaults. If the layout is invalid, startup uses the entire bundled layout in memory; reload rejects the invalid layout and keeps the current one.
 
 ## API Usage
 
@@ -151,6 +152,12 @@ plugins/CitizenShop/
 ```
 
 ## Troubleshooting
+
+### Data loading warnings
+
+At startup, CitizenShop skips invalid recipes and loads valid ones. If it cannot read `trades.yml` as a catalog, it starts with no offers. Trade saves are locked in both cases. Invalid configuration files use bundled defaults in memory; a bad `trade-settings.yml` disables storage deposits and withdrawals.
+
+Players with admin or reload permission receive a warning on join. Run `/ct status [page]`, back up and correct the reported file, then run `/ct reload`. A successful reload unlocks trade saves. A failed reload keeps the current state.
 
 ### Common Issues
 
@@ -250,12 +257,13 @@ File tự động tạo lưu trữ tất cả cấu hình giao dịch NPC.
 
 - `/ct` - Mở GUI chọn NPC (cần quyền `citizenshop.admin`)
 - `/ct reload` - Tải lại cấu hình plugin (cần quyền `citizenshop.reload`)
+- `/ct status [trang]` - Xem lỗi nạp dữ liệu trong game (cần quyền admin hoặc reload)
 - `/ct help` - Hiển thị thông tin trợ giúp
 
 ## Quyền hạn
 
 - `citizenshop.admin` - Quản lý giao dịch (mặc định cho OP; tên quyền cũ `citizentrade.admin` vẫn cấp được quyền).
-- `citizenshop.reload` - Tải lại cấu hình và dữ liệu, độc lập với quyền quản lý (mặc định cho OP; tên quyền cũ `citizentrade.reload`). Nếu tải lại lỗi, plugin giữ nguyên cấu hình và danh mục đang chạy; xem console trước khi lưu tiếp.
+- `citizenshop.reload` - Tải lại cấu hình và dữ liệu, độc lập với quyền quản lý (mặc định cho OP; tên quyền cũ `citizentrade.reload`). Nếu tải lại lỗi, plugin giữ nguyên cấu hình và danh mục đang chạy. Dùng `/ct status` để xem file và mục cần sửa.
 - `citizenshop.use` - Sử dụng cửa hàng NPC (mặc định cho phép). Từ chối quyền này hoặc `citizentrade.use` đều chặn truy cập.
 
 ## Sử dụng
@@ -306,7 +314,7 @@ Bấm trái vào đồ trong túi để chép vào Yêu cầu, bấm phải đ�
 
 ## Liên kết ExtraStorage
 
-[ExtraStorage 3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) là plugin tùy chọn. Khởi động lại server sau khi cài hoặc thay file JAR. Nếu không có ExtraStorage tương thích, NPC vẫn đổi đồ từ túi như trước.
+[ExtraStorage 3.16.1](https://github.com/HSGamer/ExtraStorage/tree/6b7b91506bf74e8e2d7425116fbc87b9d43d97d4) và [3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) đều được hỗ trợ dưới dạng tích hợp tùy chọn. Khởi động lại server sau khi cài hoặc thay file JAR. Nếu không có ExtraStorage tương thích, NPC vẫn đổi đồ từ túi như trước.
 
 - NPC lấy nguyên liệu khớp trong túi và thanh đồ nhanh trước, thiếu mới lấy từ kho đang bật của chính người chơi. Rê chuột lên mũi tên để xem mỗi nguyên liệu sẽ lấy bao nhiêu từ kho. Đồ custom trong kho chỉ dùng được nếu ExtraStorage dựng lại đúng món và CitizenShop xác nhận khớp.
 - Người chơi cần quyền `exstorage.command.player.open`. Để tự cất thưởng, cần thêm `exstorage.storage.pickup`, bật `PickupToStorage` trong ExtraStorage, có món tương ứng trong bộ lọc của kho và còn chỗ. Shop tôn trọng world bị chặn, danh sách đồ cấm và danh sách đồ cho phép nếu bật. Không lấy từ kho đối tác, không tự thêm bộ lọc.
@@ -322,7 +330,7 @@ Cách kiểm tra: cất một phần nguyên liệu vanilla vào kho, giữ ph�
 - `npc-shop.control-panel.<nút>.slot`: dời nút, đặt `-1` để ẩn.
 - `npc-shop.arrow-item.show-availability`: mặc định hiện số đang có, số cần và số thiếu trên mũi tên.
 - `npc-shop.remember-last-page`: `false` (mặc định) là luôn mở shop ở trang 1.
-- Mục nào thiếu trong `gui.yml` cũ vẫn dùng giá trị mặc định. Nếu bố cục sai, chẳng hạn hai ô đang dùng trùng nhau, plugin từ chối khởi động hoặc tải lại và ghi đường dẫn cấu hình lỗi vào console.
+- Mục nào thiếu trong `gui.yml` cũ vẫn dùng giá trị mặc định. Nếu bố cục sai, ví dụ hai ô đang dùng trùng nhau, khi khởi động plugin dùng toàn bộ bố cục mặc định trong RAM. Nếu tải lại lỗi, plugin giữ nguyên bố cục đang chạy.
 
 ## Khớp vật phẩm
 
@@ -362,6 +370,12 @@ plugins/CitizenShop/
 ```
 
 ## Khắc phục sự cố
+
+### Cảnh báo nạp dữ liệu
+
+Khi khởi động, CitizenShop bỏ qua công thức không hợp lệ và nạp các công thức còn lại. Nếu không đọc được cả danh mục `trades.yml`, plugin vẫn khởi động nhưng shop chưa có giao dịch. Cả hai trường hợp đều tạm khóa lưu danh mục để giữ nguyên file gốc. File cấu hình lỗi dùng giá trị mặc định trong RAM; nếu lỗi ở `trade-settings.yml`, plugin tạm ngừng lấy đồ và cất thưởng qua ExtraStorage.
+
+Người có quyền admin hoặc reload nhận cảnh báo khi vào game. Dùng `/ct status [trang]` để xem file và mục bị lỗi, sao lưu file, sửa mục đó rồi chạy `/ct reload`. Tải lại thành công sẽ xóa cảnh báo và mở lại chức năng lưu. Tải lại thất bại giữ nguyên trạng thái đang chạy.
 
 ### Vấn đề thường gặp
 

@@ -19,7 +19,7 @@ softdepend:
 commands:
   ct:
     description: CitizenShop main command
-    usage: /ct [edit|reload|debug]
+    usage: /ct [help|reload|status|convertmmo]
     aliases: [citizentrade, ctrade, citizenshop]
 
 permissions:

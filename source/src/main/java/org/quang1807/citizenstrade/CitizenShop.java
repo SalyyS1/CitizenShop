@@ -92,6 +92,7 @@ public class CitizenShop extends JavaPlugin {
 
 
         CommandManager commandManager = new CommandManager(this);
+        getServer().getPluginManager().registerEvents(commandManager, this);
         ctCommand.setExecutor(commandManager);
         ctCommand.setTabCompleter(commandManager);
 

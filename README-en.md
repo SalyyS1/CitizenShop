@@ -51,12 +51,13 @@ Automatically generated file that stores all NPC trade configurations.
 
 - `/ct` - Open the NPC selection GUI (requires `citizenshop.admin` permission)
 - `/ct reload` - Reload plugin configuration (requires `citizenshop.reload` permission)
+- `/ct status [page]` - Show data loading issues in game (requires admin or reload permission)
 - `/ct help` - Display help information
 
 ## Permissions
 
 - `citizenshop.admin` - Manage trades (operators by default; legacy grant: `citizentrade.admin`).
-- `citizenshop.reload` - Reload configuration and trades independently of admin access (operators by default; legacy grant: `citizentrade.reload`). A failed reload keeps the previous live configuration and catalog; check the console before saving again.
+- `citizenshop.reload` - Reload configuration and trades independently of admin access (operators by default; legacy grant: `citizentrade.reload`). A failed reload keeps the previous live configuration and catalog. Use `/ct status` to find the file and entry to fix.
 - `citizenshop.use` - Use NPC shops (allowed by default). Denying either this node or `citizentrade.use` blocks access.
 
 ## Usage
@@ -111,7 +112,7 @@ There is one fixed matching rule (the old `strict`/`basic`/`flexible`/`mmoitems`
 
 ## ExtraStorage Integration
 
-[ExtraStorage 3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) is optional. Restart the server after installing or replacing plugin JARs. Without a compatible ExtraStorage, trades use the player's inventory as usual.
+[ExtraStorage 3.16.1](https://github.com/HSGamer/ExtraStorage/tree/6b7b91506bf74e8e2d7425116fbc87b9d43d97d4) and [3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) are supported as optional integrations. Restart the server after installing or replacing plugin JARs. Without a compatible ExtraStorage, trades use the player's inventory as usual.
 
 - Trades take matching items from the hotbar and main inventory first, then from the player's own active storage. The arrow tooltip shows how many units per requirement would come from storage. Stored custom items can pay only if ExtraStorage can reconstruct them and the usual CitizenShop matcher accepts them.
 - To use storage, the player needs `exstorage.command.player.open`. Automatic reward deposits also require `exstorage.storage.pickup`, `PickupToStorage` enabled in ExtraStorage, an eligible player filter, and space. The hook respects ExtraStorage's world restrictions, item blacklist and optional whitelist for incoming items. It does not use partner storage or add filters.
@@ -127,7 +128,7 @@ To check the hook in game, put a filtered vanilla cost in storage and keep part 
 - `npc-shop.control-panel.<button>.slot`: move a button, or `-1` to hide it.
 - `npc-shop.arrow-item.show-availability`: shows one-exchange costs and shortages on visible arrows by default.
 - `npc-shop.remember-last-page`: `false` (default) always opens the shop on page 1.
-- Settings missing from an older `gui.yml` fall back to the plugin's built-in defaults. Startup and reload reject invalid layouts, such as overlapping active slots; the console identifies the setting to correct.
+- Settings missing from an older `gui.yml` fall back to the plugin's built-in defaults. If the layout is invalid, startup uses the entire bundled layout in memory; reload rejects the invalid layout and keeps the current one.
 
 ## API Usage
 
@@ -160,6 +161,12 @@ plugins/CitizenShop/
 ```
 
 ## Troubleshooting
+
+### Data loading warnings
+
+If a recipe is missing a cost or reward or fails other validation, startup skips that recipe and loads the valid ones. If `trades.yml` cannot be read as a catalog, CitizenShop starts with no offers. In both cases, trade saves are locked so the original file is not lost. Bad `config.yml`, `gui.yml`, or `trade-settings.yml` files use bundled defaults in memory; an invalid `trade-settings.yml` also disables storage deposits and withdrawals until repaired.
+
+Players with admin or reload permission receive a warning on join. Run `/ct status [page]`, back up the reported file, correct the listed entry, then run `/ct reload`. A successful reload clears the warnings and unlocks trade saves. A failed reload leaves the current state intact.
 
 ### Common Issues
 

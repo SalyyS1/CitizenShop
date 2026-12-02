@@ -6,6 +6,8 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.Mark;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.representer.Representer;
 
 import java.io.File;
@@ -32,25 +34,70 @@ final class StrictYaml {
         }
     }
 
+    static Object readRaw(byte[] bytes) throws CharacterCodingException {
+        return readRaw(decode(bytes));
+    }
+
+    private static String decode(byte[] bytes) throws CharacterCodingException {
+        return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+    }
+
+    private static Object readRaw(String text) {
+        LoaderOptions loader = new LoaderOptions();
+        loader.setAllowDuplicateKeys(false);
+        loader.setCodePointLimit(Integer.MAX_VALUE);
+        DumperOptions dumper = new DumperOptions();
+        return new Yaml(new SafeConstructor(loader), new Representer(dumper), dumper, loader).load(text);
+    }
+
+    @FunctionalInterface
+    interface RawValidator {
+        void validate(Object raw) throws IOException;
+    }
+
     static YamlConfiguration parse(String source, byte[] bytes) throws IOException {
+        return parse(source, bytes, raw -> {});
+    }
+
+    static YamlConfiguration parse(String source, byte[] bytes, RawValidator validator) throws IOException {
         try {
-            String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-            LoaderOptions loader = new LoaderOptions();
-            loader.setAllowDuplicateKeys(false);
-            loader.setCodePointLimit(Integer.MAX_VALUE);
-            DumperOptions dumper = new DumperOptions();
+            String text = decode(bytes);
             // Bukkit performs ItemStack deserialization. Preflight catches ambiguous or null keys
             // and explicit nulls that Bukkit would otherwise silently interpret as omitted.
-            Object raw = new Yaml(new SafeConstructor(loader), new Representer(dumper), dumper, loader).load(text);
+            Object raw = readRaw(text);
             if (raw instanceof Map) {
                 validateMapping((Map<?, ?>) raw, "", source, Collections.newSetFromMap(new IdentityHashMap<>()));
             }
+            validator.validate(raw);
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.loadFromString(text);
             return yaml;
         } catch (CharacterCodingException | InvalidConfigurationException | RuntimeException e) {
             throw new IOException("Invalid YAML in " + source + ": " + e.getMessage(), e);
         }
+    }
+
+    /** Reports the location of bad YAML without quoting potentially sensitive values or local paths. */
+    static String describeFailure(String filename, Exception failure) {
+        if (failure instanceof NoSuchFileException) return filename + ": file is missing";
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof MarkedYAMLException) {
+                Mark mark = ((MarkedYAMLException) cause).getProblemMark();
+                if (mark != null) return filename + ": invalid YAML at line " + (mark.getLine() + 1)
+                        + ", column " + (mark.getColumn() + 1);
+                break;
+            }
+        }
+        String message = failure.getMessage();
+        if (message != null && (message.startsWith(filename + ":") || message.startsWith(filename + "."))) {
+            return cleanIssue(message);
+        }
+        return filename + ": could not read or validate file; see console";
+    }
+
+    static String cleanIssue(String message) {
+        String oneLine = message.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Zl}\\p{Zp}§]", "?");
+        return oneLine.length() <= 240 ? oneLine : oneLine.substring(0, 237) + "...";
     }
 
     private static void validateMapping(Map<?, ?> map, String path, String source, Set<Map<?, ?>> parents)

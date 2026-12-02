@@ -277,7 +277,8 @@ public final class TradeEditor implements Listener {
         }
         TradeData saved = TradeDraft.copy(session.draft);
         if (!plugin.getTradeDataManager().saveTrade(session.npcId, id, saved)) {
-            player.sendMessage(message("editor-save-failed"));
+            player.sendMessage(message(plugin.getTradeDataManager().getLoadIssues().isEmpty()
+                    ? "editor-save-failed" : "data-issues-trades-read-only"));
             return false;
         }
         session.revision = views().revision();

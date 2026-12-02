@@ -14,8 +14,12 @@ import java.io.InputStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -27,6 +31,7 @@ public class ConfigManager {
     private final File guiConfigFile;
     private final File tradeConfigFile;
     private LoadedConfigs current;
+    private String reloadIssue;
 
     public ConfigManager(CitizenShop plugin) {
         this(plugin.getDataFolder(), plugin::getResource, plugin.getLogger());
@@ -44,65 +49,99 @@ public class ConfigManager {
         private final FileConfiguration config;
         private final FileConfiguration gui;
         private final FileConfiguration trade;
+        private final List<String> issues;
 
-        private LoadedConfigs(FileConfiguration config, FileConfiguration gui, FileConfiguration trade) {
+        private LoadedConfigs(FileConfiguration config, FileConfiguration gui, FileConfiguration trade, List<String> issues) {
             this.config = config;
             this.gui = gui;
             this.trade = trade;
+            this.issues = Collections.unmodifiableList(new ArrayList<>(issues));
         }
-
     }
 
     public void loadConfigs() {
         try {
             current = prepareLoad(false);
-        } catch (IOException | RuntimeException e) {
+            reloadIssue = null;
+        } catch (IOException e) {
+            reloadIssue = e.getMessage();
             logger.log(Level.SEVERE, "Configuration load failed; keeping the current configuration", e);
         }
     }
 
-    /** Stages all four files and applies them together on the server thread only after validation. */
+    /** Stages all four files. Startup may recover in memory; a reload must validate them all. */
     public void loadState(TradeDataManager trades, boolean startup) throws IOException {
-        LoadedConfigs configs = prepareLoad(startup);
-        TradeDataManager.LoadedTrades catalog = trades.prepareLoad(startup);
-        current = configs;
-        trades.publish(catalog);
+        try {
+            LoadedConfigs configs = prepareLoad(startup);
+            TradeDataManager.LoadedTrades catalog = trades.prepareLoad(startup);
+            current = configs;
+            trades.publish(catalog);
+            reloadIssue = null;
+        } catch (IOException e) {
+            if (!startup) reloadIssue = e.getMessage();
+            throw e;
+        }
+    }
+
+    public List<String> getLoadIssues(TradeDataManager trades) {
+        // A strict reload reports the first current blocker; old startup errors may already be fixed on disk.
+        if (reloadIssue != null) return Collections.singletonList(reloadIssue);
+        Set<String> issues = new LinkedHashSet<>();
+        if (current != null) issues.addAll(current.issues);
+        issues.addAll(trades.getLoadIssues());
+        return Collections.unmodifiableList(new ArrayList<>(issues));
     }
 
     private LoadedConfigs prepareLoad(boolean startup) throws IOException {
-        LoadedConfigs next = new LoadedConfigs(readConfig(configFile, startup), readConfig(guiConfigFile, startup),
-                readConfig(tradeConfigFile, startup));
-        try {
-            GuiManager.validateLayouts(next.gui);
-        } catch (IllegalArgumentException e) {
-            throw new IOException("Invalid gui.yml layout: " + e.getMessage(), e);
-        }
-        return next;
+        List<String> issues = new ArrayList<>();
+        return new LoadedConfigs(readConfig(configFile, startup, issues), readConfig(guiConfigFile, startup, issues),
+                readConfig(tradeConfigFile, startup, issues), issues);
     }
 
-    private FileConfiguration readConfig(File file, boolean startup) throws IOException {
+    private FileConfiguration readConfig(File file, boolean startup, List<String> issues) throws IOException {
         String name = file.getName();
         YamlConfiguration defaults;
         try (InputStream in = openResource(name)) {
             defaults = StrictYaml.parse(name + " (bundled)", readResource(in));
         }
-        byte[] bytes = StrictYaml.readIfPresent(file);
-        if (bytes == null) {
-            if (startup) return defaults;
-            throw new NoSuchFileException(file.toString());
-        }
-        YamlConfiguration loaded = StrictYaml.parse(file.toString(), bytes);
-        validateSection(loaded, defaults, name);
-        if (file.equals(configFile)) {
-            ConfigurationSection messages = loaded.getConfigurationSection("messages");
-            if (messages != null) {
-                for (Map.Entry<String, Object> message : messages.getValues(false).entrySet()) {
-                    requireType(message.getValue(), "", name + ": messages." + message.getKey());
+        if (file.equals(guiConfigFile)) GuiManager.validateLayouts(defaults);
+        try {
+            byte[] bytes = StrictYaml.readIfPresent(file);
+            if (bytes == null) {
+                if (startup) return defaults;
+                throw new NoSuchFileException(file.toString());
+            }
+            YamlConfiguration loaded = StrictYaml.parse(name, bytes);
+            validateSection(loaded, defaults, name);
+            if (file.equals(configFile)) {
+                ConfigurationSection messages = loaded.getConfigurationSection("messages");
+                if (messages != null) {
+                    for (Map.Entry<String, Object> message : messages.getValues(false).entrySet()) {
+                        requireType(message.getValue(), "", name + ": messages." + message.getKey());
+                    }
                 }
             }
+            loaded.setDefaults(defaults);
+            if (file.equals(guiConfigFile)) {
+                try {
+                    GuiManager.validateLayouts(loaded);
+                } catch (IllegalArgumentException e) {
+                    throw new IOException(name + ": " + e.getMessage(), e);
+                }
+            }
+            return loaded;
+        } catch (IOException | RuntimeException e) {
+            String issue = StrictYaml.describeFailure(name, e);
+            if (!startup) throw new IOException(issue, e);
+            issues.add(issue);
+            logger.log(Level.WARNING, "Using in-memory defaults only: " + issue, e);
+            if (file.equals(tradeConfigFile)) {
+                // A broken settings file must not enable storage changes the operator may have disabled.
+                defaults.set("trade.extra-storage.withdraw", false);
+                defaults.set("trade.extra-storage.deposit", false);
+            }
+            return defaults;
         }
-        loaded.setDefaults(defaults);
-        return loaded;
     }
 
     private InputStream openResource(String name) throws IOException {
@@ -171,6 +210,10 @@ public class ConfigManager {
 
     public void saveConfigs() {
         if (current == null) return;
+        if (!current.issues.isEmpty() || reloadIssue != null) {
+            logger.warning("Configuration changes were not saved: repair the YAML files and run /ct reload first.");
+            return;
+        }
         try {
             current.config.save(configFile);
             current.gui.save(guiConfigFile);

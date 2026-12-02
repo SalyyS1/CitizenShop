@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +26,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class TradeDataManager {
-    private static final List<String> RECIPE_FIELDS = Arrays.asList(
-            "requiredMoney", "requiredPoints", "requiredItems", "rewardMoney", "rewardPoints", "rewardItems");
-
     private final File tradesFile;
     private final Map<String, Map<String, TradeData>> liveTrades = new HashMap<>();
     private final Logger logger;
@@ -35,6 +33,7 @@ public class TradeDataManager {
     private byte[] loadedBytes;
     private boolean loaded;
     private long revision;
+    private List<String> loadIssues = Collections.emptyList();
 
     public TradeDataManager(CitizenShop plugin) {
         this(new File(plugin.getDataFolder(), "trades.yml"), plugin.getLogger());
@@ -57,15 +56,24 @@ public class TradeDataManager {
         return revision;
     }
 
+    public List<String> getLoadIssues() {
+        return loadIssues;
+    }
+
     static final class LoadedTrades {
         private final FileConfiguration config;
         private final byte[] bytes;
         private final Map<String, Map<String, TradeData>> trades;
+        private final List<String> issues;
 
-        private LoadedTrades(FileConfiguration config, byte[] bytes, Map<String, Map<String, TradeData>> trades) {
+        private LoadedTrades(FileConfiguration config, byte[] bytes, Map<String, Map<String, TradeData>> trades,
+                             List<String> issues) {
             this.config = config;
             this.bytes = bytes;
             this.trades = trades;
+            List<String> cleanIssues = new ArrayList<>(issues.size());
+            for (String issue : issues) cleanIssues.add(StrictYaml.cleanIssue(issue));
+            this.issues = Collections.unmodifiableList(cleanIssues);
         }
     }
 
@@ -77,22 +85,55 @@ public class TradeDataManager {
         }
     }
 
-    /** Parses and validates the entire catalog without touching the current catalog or file. */
+    /** On startup only, omit bad sections and keep the entire on-disk catalog read-only. */
     LoadedTrades prepareLoad(boolean startup) throws IOException {
-        byte[] bytes = StrictYaml.readIfPresent(tradesFile);
-        if (bytes == null && !startup) throw new NoSuchFileException(tradesFile.toString());
-        YamlConfiguration yaml = bytes == null ? new YamlConfiguration()
-                : StrictYaml.parse(tradesFile.toString(), bytes);
-        return new LoadedTrades(yaml, bytes, parseTrades(yaml));
+        String name = tradesFile.getName();
+        try {
+            byte[] bytes = StrictYaml.readIfPresent(tradesFile);
+            if (bytes == null && !startup) throw new NoSuchFileException(tradesFile.toString());
+            List<String> issues = new ArrayList<>();
+            YamlConfiguration yaml = bytes == null ? new YamlConfiguration() : readCatalogYaml(name, bytes, startup, issues);
+            Map<String, Map<String, TradeData>> trades = parseTrades(yaml, startup ? issues : null);
+            return new LoadedTrades(yaml, bytes, trades, issues);
+        } catch (IOException | RuntimeException e) {
+            String issue = StrictYaml.describeFailure(name, e);
+            if (!startup) throw new IOException(issue, e);
+            logger.log(Level.WARNING, "Using an empty read-only catalog: " + issue, e);
+            return new LoadedTrades(new YamlConfiguration(), null, Collections.emptyMap(),
+                    Collections.singletonList(issue));
+        }
+    }
+
+    private YamlConfiguration readCatalogYaml(String name, byte[] bytes, boolean startup, List<String> issues)
+            throws IOException {
+        try {
+            return StrictYaml.parse(name, bytes, TradeCatalogRecovery::validateCatalogShape);
+        } catch (IOException original) {
+            if (!startup && original.getCause() == null) throw original;
+            YamlConfiguration recovered;
+            try {
+                recovered = TradeCatalogRecovery.recover(bytes, issues);
+            } catch (IOException | RuntimeException recoveryFailed) {
+                throw original;
+            }
+            // Diagnose unreadable item entries on reload too, but never publish a partial reload.
+            if (!startup) throw issues.isEmpty() ? original : new IOException(issues.get(0), original);
+            String issue = StrictYaml.describeFailure(name, original);
+            if (issues.isEmpty()) issues.add(issue);
+            logger.log(Level.WARNING, "Recovered readable trades after a catalog conversion error: " + issue, original);
+            return recovered;
+        }
     }
 
     void publish(LoadedTrades next) {
         updateLiveTrades(next.trades, next.config, next.bytes);
+        loadIssues = next.issues;
+        for (String issue : loadIssues) logger.warning("Trade data is read-only until repaired: " + issue);
     }
 
     /** Creates the initial empty file only after successful bootstrap. */
     public void writeMissingDefault() {
-        if (!loaded || loadedBytes != null) return;
+        if (!loaded || !loadIssues.isEmpty() || loadedBytes != null) return;
         try {
             Files.createDirectories(tradesFile.toPath().toAbsolutePath().getParent());
             Files.createFile(tradesFile.toPath());
@@ -123,6 +164,7 @@ public class TradeDataManager {
     public boolean commitTrades(Map<String, Map<String, TradeData>> trades) {
         try {
             if (!loaded) throw new IOException("No valid loaded trade catalog");
+            if (!loadIssues.isEmpty()) throw new IOException("trades.yml is read-only until repaired and reloaded");
             Map<String, Map<String, TradeData>> next = copyMaps(trades);
             // Freeze caller-owned drafts, but keep the identity of previously published recipes.
             next.values().forEach(entries -> entries.replaceAll((id, trade) -> trade == null ? null : trade.frozenCopy()));
@@ -155,33 +197,44 @@ public class TradeDataManager {
         return result;
     }
 
-    private static Map<String, Map<String, TradeData>> parseTrades(FileConfiguration yaml) throws IOException {
+    private static Map<String, Map<String, TradeData>> parseTrades(FileConfiguration yaml, List<String> issues)
+            throws IOException {
         Map<String, Map<String, TradeData>> result = new HashMap<>();
         if (!yaml.contains("trades")) return result;
         ConfigurationSection trades = asSection(yaml, "trades");
         for (String npcId : trades.getKeys(false)) {
-            ConfigurationSection npc = asSection(trades, npcId);
+            ConfigurationSection npc;
+            try {
+                npc = asSection(trades, npcId);
+            } catch (IOException e) {
+                if (issues == null) throw e;
+                issues.add(StrictYaml.describeFailure("trades.yml", e));
+                continue;
+            }
             Map<String, TradeData> entries = new HashMap<>();
             for (String tradeId : npc.getKeys(false)) {
-                ConfigurationSection section = asSection(npc, tradeId);
-                for (String field : section.getKeys(false)) {
-                    if (!RECIPE_FIELDS.contains(field)) {
-                        throw new IOException("trades.yml: unknown recipe field " + section.getCurrentPath() + "." + field);
-                    }
+                try {
+                    entries.put(tradeId, parseRecipe(asSection(npc, tradeId)));
+                } catch (IOException e) {
+                    if (issues == null) throw e;
+                    issues.add(StrictYaml.describeFailure("trades.yml", e));
                 }
-                TradeData trade = new TradeData();
-                trade.setRequiredMoney(readMoney(section, "requiredMoney"));
-                trade.setRequiredPoints(readPoints(section, "requiredPoints"));
-                trade.setRewardMoney(readMoney(section, "rewardMoney"));
-                trade.setRewardPoints(readPoints(section, "rewardPoints"));
-                trade.setRequiredItems(readItems(section, "requiredItems"));
-                trade.setRewardItems(readItems(section, "rewardItems"));
-                validateTrade(trade, section.getCurrentPath());
-                entries.put(tradeId, trade.frozenCopy());
             }
             if (!entries.isEmpty()) result.put(npcId, entries);
         }
         return result;
+    }
+
+    private static TradeData parseRecipe(ConfigurationSection section) throws IOException {
+        TradeData trade = new TradeData();
+        trade.setRequiredMoney(readMoney(section, "requiredMoney"));
+        trade.setRequiredPoints(readPoints(section, "requiredPoints"));
+        trade.setRewardMoney(readMoney(section, "rewardMoney"));
+        trade.setRewardPoints(readPoints(section, "rewardPoints"));
+        trade.setRequiredItems(readItems(section, "requiredItems"));
+        trade.setRewardItems(readItems(section, "rewardItems"));
+        validateTrade(trade, section.getCurrentPath());
+        return trade.frozenCopy();
     }
 
     private YamlConfiguration serialize(Map<String, Map<String, TradeData>> trades) throws IOException {
@@ -260,7 +313,11 @@ public class TradeDataManager {
         }
         validateItems(trade.getRequiredItems(), path + ".requiredItems");
         validateItems(trade.getRewardItems(), path + ".rewardItems");
-        if (!trade.isValid()) throw new IOException("trades.yml: " + path + " must have both a cost and a reward");
+        if (!trade.isValid()) {
+            String missing = !trade.hasRequirements() && !trade.hasRewards() ? "cost and reward"
+                    : !trade.hasRequirements() ? "cost" : "reward";
+            throw new IOException("trades.yml: " + path + " is missing " + missing);
+        }
     }
 
     private static void validateItems(List<ItemStack> items, String path) throws IOException {

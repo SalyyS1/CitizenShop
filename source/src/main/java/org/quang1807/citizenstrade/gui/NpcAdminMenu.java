@@ -207,7 +207,7 @@ final class NpcAdminMenu {
 
     private boolean commit(Player player, Map<String, Map<String, TradeData>> catalog) {
         if (data().commitTrades(catalog)) return true;
-        views.send(player, "trade-change-save-failed");
+        views.send(player, data().getLoadIssues().isEmpty() ? "trade-change-save-failed" : "data-issues-trades-read-only");
         return false;
     }
 

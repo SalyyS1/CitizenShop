@@ -38,7 +38,14 @@ messages:
   no-permission: "&cBạn không có quyền sử dụng lệnh này!"
   unknown-command: "&cLệnh không tồn tại! Sử dụng /cs để xem trợ giúp."
   config-reloaded: "&a&l✓ &aĐã tải lại cấu hình CitizenShop!"
-  config-reload-failed: "&cKhông thể tải lại cấu hình. Dữ liệu đang chạy không thay đổi. Xem chi tiết trong console."
+  config-reload-failed: "&cKhông thể tải lại cấu hình. Dữ liệu đang chạy không thay đổi."
+  data-issues-warning: "&e[CitizenShop] Có {count} vấn đề khi nạp dữ liệu. Gõ &f/ct status &eđể xem cách sửa."
+  data-issues-none: "&a[CitizenShop] Không có lỗi nạp cấu hình hay danh mục giao dịch."
+  data-issues-invalid-page: "&cDùng /ct status <trang> với số trang từ 1 đến {pages}."
+  data-issues-page: "&6[CitizenShop] Lỗi nạp dữ liệu (trang {page}/{pages})"
+  data-issues-entry: "&7- &f{issue}"
+  data-issues-trades-read-only: "&eChỉ giao dịch hợp lệ được mở. Tạm khóa lưu trades.yml để bảo toàn dữ liệu lỗi. Xem &f/ct status&e."
+  data-issues-repair: "&eSao lưu file, sửa mục được báo trong thư mục plugins/CitizenShop, rồi chạy &f/ct reload&e."
 
   # Tin nhắn trợ giúp
   help-header: "&e&l=== Lệnh CitizenTrade ==="
