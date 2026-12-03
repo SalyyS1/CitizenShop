@@ -1,214 +1,247 @@
 # CitizenShop
 
-A comprehensive trading system plugin for Minecraft servers that integrates with Citizens NPCs to create custom trading interfaces.
+NPC trading shops for Minecraft servers: give Citizens or FancyNpcs NPCs custom trades paid with items, money or points.
+
+[Tiếng Việt](README.md) | **English** | [Admin wiki (Vietnamese)](https://salyys1.github.io/CitizenShop/)
 
 ## Features
 
-- **NPC-based Trading**: Create custom trades for Citizens NPCs
-- **Multi-currency Support**: Support for economy (money) and PlayerPoints
-- **Advanced Item Matching**: NBT-tolerant item matching (MMOItems gems/upgrades, AdvancedEnchantments)
-- **GUI Management**: User-friendly interfaces for both players and administrators
-- **Bulk Trading**: Shift-click to trade multiple times at once
-- **Trade Management**: Easy-to-use admin interface for managing NPC trades
-- **Pagination**: Support for multiple trades per NPC with paginated displays
+- **NPC shops on Citizens and FancyNpcs**: use either plugin, or both at once.
+- **Flexible costs and rewards**: items, Vault money and PlayerPoints points.
+- **In-game editors**: create, edit, delete, reorder and renumber trades from menus, no YAML editing needed.
+- **Bulk trading**: Shift-left-click trades as many times as the player can afford, within a safe limit.
+- **Reliable item matching**: one fixed rule that tolerates added data (for example AdvancedEnchantments) and MMOItems gems or upgrades.
+- **Integrations**: MMOItems (browser, links, conversion of old items) and ExtraStorage (pay from storage, deposit rewards).
+- **Configurable layout**: trades per page, buttons and arrows in `gui.yml`.
+- **Safe loading**: bad data is reported in game and locks saving instead of overwriting the original file.
 
-## Dependencies
+## Requirements
 
-**Required:**
-- [Citizens](https://www.spigotmc.org/resources/citizens.13811/) - For NPC functionality
-- [Vault](https://www.spigotmc.org/resources/vault.34315/) - For economy integration
+| Component | Status | Notes |
+| --- | --- | --- |
+| Spigot or Paper server | Required | Built against Spigot API 1.21; the descriptor declares `api-version: 1.20`. See [Version compatibility](#version-compatibility). |
+| Java | Required | The version your server needs. Building from source needs JDK 21. |
+| [Vault](https://www.spigotmc.org/resources/vault.34315/) + an economy plugin | Required | Vault and an economy plugin (for example EssentialsX) are required; without either, the plugin disables itself. |
+| [Citizens](https://www.spigotmc.org/resources/citizens.13811/) | Required: at least one NPC plugin | Citizens, FancyNpcs, or both. |
+| [FancyNpcs](https://github.com/FancyInnovations/FancyPlugins) | Required: at least one NPC plugin | See [FancyNpcs](#fancynpcs). |
+| [PlayerPoints](https://www.spigotmc.org/resources/playerpoints.80745/) | Optional | Point costs and rewards. |
+| MMOItems + MythicLib | Optional | See [MMOItems](#mmoitems). |
+| [ExtraStorage](https://github.com/HSGamer/ExtraStorage) 3.16.1 or 3.16.2 | Optional | See [ExtraStorage](#extrastorage). |
 
-**Optional:**
-- [PlayerPoints](https://www.spigotmc.org/resources/playerpoints.80745/) - For point-based trading
+If neither Citizens nor FancyNpcs is enabled, CitizenShop disables itself and prints a message in the console.
 
 ## Installation
 
-1. Download and install the required dependencies (Citizens and Vault)
-2. Place the CitizenShop.jar file in your server's `plugins` directory
-3. Restart your server
-4. The plugin will generate default configuration files
+1. Install Vault, an economy plugin, and Citizens and/or FancyNpcs.
+2. Put the CitizenShop JAR in the server's `plugins` folder.
+3. Restart the server. CitizenShop creates its config files in `plugins/CitizenShop/`.
+4. Optional: install PlayerPoints, MMOItems or ExtraStorage, then restart again.
 
-## Configuration Files
+## Quick start: your first trade
 
-### Main Configuration (`config.yml`)
-Contains all plugin messages and general settings.
+1. Create an NPC with Citizens or FancyNpcs.
+2. Run `/ct` and choose the NPC from the selection menu.
+3. Click **Thêm giao dịch mới** (add trade) to open the editor.
+4. In the editor, left-click an item in your inventory to add it as a requirement, right-click to add it as a reward. Hold Shift to copy the whole stack. Use the money and points buttons for currency.
+5. Click **Lưu giao dịch** (save). Players can now right-click the NPC to open its shop.
 
-### GUI Configuration (`gui.yml`)
-Defines the appearance and layout of all GUI interfaces including:
-- NPC selection GUI
-- Trade management GUI
-- Shop GUI
-- Trade editing GUI
-
-### Trade Settings (`trade-settings.yml`)
-Contains trade-specific configurations:
-- `trade.debug-nbt-matching`: Enable debug logging for item matching
-
-### Trades Data (`trades.yml`)
-Automatically generated file that stores all NPC trade configurations.
-
-## Commands
-
-- `/ct` - Open the NPC selection GUI (requires `citizenshop.admin` permission)
-- `/ct reload` - Reload plugin configuration (requires `citizenshop.reload` permission)
-- `/ct status [page]` - Show data loading issues in game (requires admin or reload permission)
-- `/ct help` - Display help information
-
-## Permissions
-
-- `citizenshop.admin` - Manage trades (operators by default; legacy grant: `citizentrade.admin`).
-- `citizenshop.reload` - Reload configuration and trades independently of admin access (operators by default; legacy grant: `citizentrade.reload`). A failed reload keeps the previous live configuration and catalog. Use `/ct status` to find the file and entry to fix.
-- `citizenshop.use` - Use NPC shops (allowed by default). Denying either this node or `citizentrade.use` blocks access.
+Menu labels come from `gui.yml` and are Vietnamese by default; you can rename them there.
 
 ## Usage
 
-### For Administrators
+### Players
 
-Sneak and left-click a Citizens NPC with existing trades to open its trade management menu directly. This shortcut requires `citizenshop.admin` (legacy alias: `citizentrade.admin`).
+- Right-click an NPC that has trades to open its shop. Browse pages with the control panel.
+- Left-click a reward slot to trade once.
+- Shift-left-click to trade as many times as you can afford, up to 1,024 item reward entries per click (always at least one exchange). When ExtraStorage is active, its configured limit also applies.
+- Hover the arrow to see the cost of one exchange and what is missing. If the catalog changes while the shop is open, check the refreshed offer before trading again.
 
-1. Use `/ct` to open the NPC selection GUI
-2. Click on an NPC to manage its trades
-3. Use the "Add Trade" button to create new trades
-4. Configure trade requirements (items, money, points) and rewards
-5. Save trades using the save button
+### Admins
 
-After opening a trade, use **Soi nguyên liệu** to test an item from your inventory against one requirement. For a legacy item, you can link that slot to the exact MMOItems template and save. Use **Tạo bậc tiếp theo** to start a draft from a saved trade, choose a previous reward as an input, then choose new rewards.
+- `/ct` opens the NPC selection menu. It lists NPCs from both plugins: Citizens first by numeric ID, then FancyNpcs by name.
+- Sneak + left-click an NPC that has trades to open its trade management menu directly (needs `citizenshop.admin`).
+- In trade management: add trades, open one to edit, right-click to delete, reorder trade IDs, Shift-click to change a trade ID.
+- In the editor: click a configured item in the top menu to set its amount, right-click it to remove it. **Soi nguyên liệu** tests an inventory item against one requirement, and for an old item lets you link that slot to the exact MMOItems template. **Tạo bậc tiếp theo** starts a new draft from a saved trade, using one of its rewards as an input.
 
-In the editor, left-click an inventory item to copy it into requirements, or right-click to copy it into rewards. Hold Shift to copy the stack amount. Click a configured item in the top menu to set its amount, or right-click it to remove it from the draft. Click **Lưu** to publish.
+When CitizenShop handles a click on an NPC that has trades, the NPC plugin's own click actions for that click do not run. This is the same for Citizens and FancyNpcs.
 
-### Trade Management Features
+## Commands
 
-- **Add Trades**: Create new trades for NPCs
-- **Edit Trades**: Modify existing trade configurations
-- **Delete Trades**: Remove trades (right-click on trade items)
-- **Reorder Trades**: Reorganize trade IDs for better organization
-- **Change Trade IDs**: Shift+click to modify trade identifiers
+All commands are player-only. Aliases: `/citizentrade`, `/ctrade`, `/citizenshop`.
 
-### For Players
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/ct` | `citizenshop.admin` | Open the NPC selection menu. |
+| `/ct reload` | `citizenshop.reload` | Reload config files and trades. |
+| `/ct status [page]` | `citizenshop.admin` or `citizenshop.reload` | Show data loading issues. |
+| `/ct convertmmo` | `citizenshop.admin` | Preview converting old MMOItems copies into real MMOItems. |
+| `/ct convertmmo confirm` | `citizenshop.admin` | Back up `trades.yml`, then convert. |
+| `/ct help` | none | Show help. |
 
-1. Right-click on configured NPCs to open their shop
-2. Browse available trades using pagination
-3. Left-click a reward slot to trade once. Shift-left-click to trade as many times as you can afford, within the batch limit: 1,024 item reward entries per click (at least one exchange), and the configured limit when ExtraStorage is active.
-4. Hover the arrow to see costs and shortages for one exchange. If the catalog changes while the shop is open, check the refreshed offer before trading again.
+## Permissions
 
-## Item Matching
+| Permission | Default | Description |
+| --- | --- | --- |
+| `citizenshop.admin` | op | Manage trades, `/ct`, sneak + left-click shortcut, `/ct convertmmo`. |
+| `citizenshop.reload` | op | `/ct reload`, independent of admin access. |
+| `citizenshop.use` | everyone | Use NPC shops. |
+| `citizentrade.admin` | op | Legacy alias, grants `citizenshop.admin`. |
+| `citizentrade.reload` | false | Legacy alias, grants `citizenshop.reload`. |
+| `citizentrade.use` | everyone | Legacy node. Denying either `citizenshop.use` or `citizentrade.use` blocks shop access. |
 
-There is one fixed matching rule (the old `strict`/`basic`/`flexible`/`mmoitems` modes were removed):
-- **MMOItems**: matched by TYPE + ID only. Gems, upgrades, stats and lore changes are ignored.
-- **Other items**: everything on the shop item must be on the player item, exactly; the player item may only add things (for example AdvancedEnchantments lines and data). That means same material and CustomModelData, identical name including colors, every shop lore line present with colors in the same order, shop enchantments at the same or higher level, not more damaged, and all hidden data (NBT) of the shop item present with the same values. Only the anvil repair cost is ignored.
-- Linked MMOItems require the same TYPE + ID. A named old trade snapshot with lore can also accept its MMOItem when material and normalized name identify exactly one template. Color, case and Latin small capitals are ignored for this lookup. If several templates match, link the exact ID in the trade editor. A plain item can still pay for an old snapshot under the normal item rules. Attribute modifiers with amount 0 are ignored.
+Admin and reload holders also receive data loading warnings on join.
 
-## MMOItems Integration
+## Configuration
 
-- Linked MMOItems and old snapshots with a unique template match use the current MMOItems config.
-  The shop displays a stable template preview and builds fresh gameplay items before charging. If a known reward link cannot be built, the whole exchange is refused without charge.
-- In the trade edit GUI, the "Add from MMOItems" button opens a browser (types, then items, like
-  `/mi browse`). Left click adds to required items, right click to rewards, shift adds a full
-  stack, and clicking the same item again raises its amount.
-- Clicking an MMOItem in your inventory while editing copies its clean base item by TYPE + ID.
-- `/ct convertmmo` previews converting old trade items that are copies of MMOItems (matched by
-  name without colors, then lore) into real MMOItems. `/ct convertmmo confirm` backs up `trades.yml`
-  and converts. Items with no custom name are never touched.
+Files live in `plugins/CitizenShop/`. Bundled defaults: [source/src/main/resources](source/src/main/resources).
 
-## ExtraStorage Integration
+| File | Purpose |
+| --- | --- |
+| `config.yml` | Messages and general settings. |
+| `gui.yml` | Titles, items and layout of every menu. |
+| `trade-settings.yml` | Matching debug and ExtraStorage settings. |
+| `trades.yml` | Trade catalog, written by the in-game editor. |
 
-[ExtraStorage 3.16.1](https://github.com/HSGamer/ExtraStorage/tree/6b7b91506bf74e8e2d7425116fbc87b9d43d97d4) and [3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) are supported as optional integrations. Restart the server after installing or replacing plugin JARs. Without a compatible ExtraStorage, trades use the player's inventory as usual.
+Run `/ct reload` after editing. A failed reload keeps the current configuration and catalog running; use `/ct status` to find what to fix.
 
-- Trades take matching items from the hotbar and main inventory first, then from the player's own active storage. The arrow tooltip shows how many units per requirement would come from storage. Stored custom items can pay only if ExtraStorage can reconstruct them and the usual CitizenShop matcher accepts them.
-- To use storage, the player needs `exstorage.command.player.open`. Automatic reward deposits also require `exstorage.storage.pickup`, `PickupToStorage` enabled in ExtraStorage, an eligible player filter, and space. The hook respects ExtraStorage's world restrictions, item blacklist and optional whitelist for incoming items. It does not use partner storage or add filters.
-- Eligible plain rewards go to storage first. With ExtraStorage's `OnlyStoreWhenInvFull` enabled, they go to the inventory first and only the excess may go to storage. Unstored units follow the usual inventory and overflow rules. Rewards with custom data, including MMOItems and enchanted rewards, are never deposited by CitizenShop: ExtraStorage stores a key and count, not the exact item.
-- In `plugins/CitizenShop/trade-settings.yml`, `trade.extra-storage.withdraw` and `trade.extra-storage.deposit` are independently enabled by default. `trade.extra-storage.max-trades-per-click` defaults to 128 and supports 1 to 1024 when storage is active. Run `/ct reload` after changing these settings. No change to `trades.yml` is required.
+### Shop layout (`gui.yml`)
 
-To check the hook in game, put a filtered vanilla cost in storage and keep part of the cost in your inventory. Open the NPC shop, check the arrow's storage count, then trade and check both balances. Trade for a filtered vanilla reward, then for a custom reward, and check that the custom reward retains its data.
-
-## Shop Layout (`gui.yml`)
-
-- `npc-shop.trade-rows`: one entry per trade on a page (`required` slots, `arrow` slot, clickable
-  `reward` slot). Add or remove entries to change trades per page. The default uses all 6 rows.
-- `npc-shop.control-panel.<button>.slot`: move a button, or `-1` to hide it.
-- `npc-shop.arrow-item.show-availability`: shows one-exchange costs and shortages on visible arrows by default.
+- `npc-shop.trade-rows`: one entry per trade on a page (`required` slots, `arrow` slot, clickable `reward` slot). Add or remove entries to change trades per page. The default uses all 6 rows.
+- `npc-shop.control-panel.<button>.slot`: move a button, or set `-1` to hide it.
+- `npc-shop.arrow-item.show-availability`: show one-exchange costs and shortages on the arrows (on by default).
 - `npc-shop.remember-last-page`: `false` (default) always opens the shop on page 1.
-- Settings missing from an older `gui.yml` fall back to the plugin's built-in defaults. If the layout is invalid, startup uses the entire bundled layout in memory; reload rejects the invalid layout and keeps the current one.
+- Settings missing from an older `gui.yml` use built-in defaults. If the layout is invalid, startup uses the whole bundled layout in memory; reload rejects it and keeps the current layout.
 
-## API Usage
+### Trade keys in `trades.yml`
 
-The plugin provides several managers that can be accessed for integration:
+| NPC plugin | Key | Example |
+| --- | --- | --- |
+| Citizens | Numeric NPC ID (unchanged from earlier versions) | `12` |
+| FancyNpcs | `fancynpcs-<FancyNpcs NPC id>` | `fancynpcs-<id>` |
 
-`getNpcTrades()` and `TradeDataManager.snapshotTrades()` return detached maps with read-only recipe values. To edit the catalog, take a fresh `snapshotTrades()`, use `TradeDraft.copy(existing)` to edit a recipe (or `new TradeData()` for a new one), and replace the affected entries. Call `commitTrades(snapshot)` on the server thread and check its boolean result. Editing either map alone does not update the live catalog.
+The FancyNpcs key uses the NPC's internal id, not its display name, so renaming a FancyNpcs NPC keeps its trades.
 
-```java
-CitizenShop plugin = CitizenShop.getInstance();
+### Item matching
 
+There is one fixed rule (the old `strict`/`basic`/`flexible`/`mmoitems` modes were removed):
 
-Map<String, Map<String, TradeData>> npcTrades = plugin.getNpcTrades();
+- **MMOItems**: matched by TYPE + ID only. Gems, upgrades, stats and lore changes are ignored.
+- **Other items**: everything on the shop item must be on the player item, exactly; the player item may only add things. That means the same material and CustomModelData, identical name including colors, every shop lore line with the same colors in the same order, shop enchantments at the same or higher level, not more damaged, and all hidden data (NBT) of the shop item with the same values. Only the anvil repair cost and attribute modifiers with amount 0 are ignored.
+- A linked MMOItem requires the same TYPE + ID. A named old snapshot with lore can also accept its MMOItem when material and normalized name (color, case and Latin small capitals ignored) identify exactly one template. If several match, link the exact ID in the editor. A plain item can still pay for an old snapshot under the normal rule.
 
+Set `trade.debug-nbt-matching: true` in `trade-settings.yml` to log comparison details to the console.
 
-TradeManager tradeManager = plugin.getTradeManager();
-boolean canAfford = tradeManager.canAffordTrade(player, tradeData);
+## Integrations
 
+### Citizens
 
-boolean success = tradeManager.executeTrade(player, tradeData, times);
-```
+Existing Citizens shops keep working with their numeric IDs. Right-click opens the shop, sneak + left-click opens management for admins.
 
-## File Structure
+### FancyNpcs
 
-```
-plugins/CitizenShop/
-├── config.yml          # Main configuration
-├── gui.yml             # GUI layouts and appearance
-├── trade-settings.yml  # Trade behavior settings
-└── trades.yml          # Trade data (auto-generated)
-```
+Same interactions as Citizens. Trades are stored under `fancynpcs-<id>` (see [Trade keys](#trade-keys-in-tradesyml)).
+
+FancyNpcs support was checked against the [FancyNpcs 2.12.1 API source](https://github.com/FancyInnovations/FancyPlugins/tree/23cdba171b66c7d7eae242f8c27bba6b75f884b1/plugins/fancynpcs-v2). It has not yet been tested on a real server, so test it on a staging server before production use. Folia is not supported.
+
+### Vault and PlayerPoints
+
+Vault provides money costs and rewards through your economy plugin. PlayerPoints, when installed, provides point costs and rewards. Neither shares an atomic transaction with the inventory or storage; see [Checkout could not be confirmed](#checkout-could-not-be-confirmed).
+
+### MMOItems
+
+- Linked MMOItems, and old snapshots with a unique template match, use the current MMOItems config. The shop shows a stable template preview and builds fresh items before charging. If a linked reward cannot be built, the whole exchange is refused with no charge.
+- **Thêm từ MMOItems** in the editor opens a browser (types, then items, like `/mi browse`). Left-click adds a requirement, right-click a reward, Shift adds a full stack, clicking the same item again raises its amount.
+- Clicking an MMOItem in your inventory while editing copies its clean base item by TYPE + ID.
+- `/ct convertmmo` previews converting old trade items that are copies of MMOItems (matched by name without colors, then lore). `/ct convertmmo confirm` backs up `trades.yml` and converts. Items without a custom name are never touched. Confirm is refused while data loading issues exist.
+
+### ExtraStorage
+
+[ExtraStorage 3.16.1](https://github.com/HSGamer/ExtraStorage/tree/6b7b91506bf74e8e2d7425116fbc87b9d43d97d4) and [3.16.2](https://github.com/HSGamer/ExtraStorage/tree/bf78b382b0fdd23db739abb45927716e4b2e5f39) are supported. Restart the server after installing or replacing JARs. Without a compatible ExtraStorage, trades use the inventory only.
+
+- **Withdraw**: costs come from the hotbar and main inventory first, then the player's own active storage. The arrow tooltip shows how much would come from storage. Stored custom items pay only if ExtraStorage can rebuild them and the CitizenShop matcher accepts them.
+- **Deposit**: eligible plain rewards go to storage first. With ExtraStorage `OnlyStoreWhenInvFull`, they go to the inventory first and only the excess may go to storage. Rewards with custom data (MMOItems, enchanted items and similar) are never deposited, because ExtraStorage stores a key and a count, not the exact item.
+- **Permissions**: storage use needs `exstorage.command.player.open`. Deposits also need `exstorage.storage.pickup`, `PickupToStorage` enabled, a matching filter and free space. World restrictions, the blacklist and the optional whitelist are respected. Partner storage is not used and filters are not added.
+
+Settings in `trade-settings.yml` (run `/ct reload` after changing; `trades.yml` needs no change):
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `trade.extra-storage.withdraw` | `true` | Take costs from storage after the inventory. |
+| `trade.extra-storage.deposit` | `true` | Deposit eligible rewards into storage. |
+| `trade.extra-storage.max-trades-per-click` | `128` | Bulk trade limit while storage is active (1 to 1024). |
+
+To check the hook in game: put part of a filtered vanilla cost in storage and keep the rest in your inventory, check the arrow's storage count, trade, and compare both balances. Then trade for a filtered vanilla reward and a custom reward, and check that the custom reward keeps its data.
 
 ## Troubleshooting
 
 ### Data loading warnings
 
-If a recipe is missing a cost or reward or fails other validation, startup skips that recipe and loads the valid ones. If `trades.yml` cannot be read as a catalog, CitizenShop starts with no offers. In both cases, trade saves are locked so the original file is not lost. Bad `config.yml`, `gui.yml`, or `trade-settings.yml` files use bundled defaults in memory; an invalid `trade-settings.yml` also disables storage deposits and withdrawals until repaired.
+- An invalid recipe (for example missing a cost or reward) is skipped at startup; valid recipes still load.
+- If `trades.yml` cannot be read as a catalog, the plugin starts with no offers.
+- In both cases, trade saves are locked so the original file is not overwritten.
+- A bad `config.yml`, `gui.yml` or `trade-settings.yml` falls back to bundled defaults in memory. A bad `trade-settings.yml` also disables storage withdrawals and deposits until fixed.
 
-Players with admin or reload permission receive a warning on join. Run `/ct status [page]`, back up the reported file, correct the listed entry, then run `/ct reload`. A successful reload clears the warnings and unlocks trade saves. A failed reload leaves the current state intact.
+Admins and reload holders get a warning on join. Run `/ct status [page]`, back up the reported file, fix the listed entry, then run `/ct reload`. A successful reload clears the warnings and unlocks saving; a failed reload keeps the current state.
 
-### Common Issues
+### Checkout could not be confirmed
 
 > [!WARNING]
-> If checkout says the result could not be confirmed, do not retry or reimburse immediately. Review the console for the player's UUID, operation and amounts, then compare the economy, points, inventory and storage records before reconciling. Vault and PlayerPoints do not share an atomic transaction with the inventory or storage.
+> If checkout says the result could not be confirmed, do not retry or refund right away. Find the player's UUID, operation and amounts in the console, then compare economy, points, inventory and storage records before reconciling.
 
-**NPCs not showing trades:**
-- Ensure the NPC has trades configured
-- Check that Citizens is properly installed
-- Verify NPC IDs match in the trades.yml file
+### Common issues
 
-**Economy not working:**
-- Confirm Vault is installed and running
-- Ensure an economy plugin (like EssentialsX) is present
-- Check server logs for economy setup errors
+| Problem | Check |
+| --- | --- |
+| Plugin disables itself on startup | Vault and an economy plugin are installed, and Citizens or FancyNpcs is enabled. |
+| NPC does not open a shop | The NPC has trades; its key in `trades.yml` is the Citizens ID or `fancynpcs-<id>`; the player has `citizenshop.use`. |
+| Money trades fail | Vault and an economy plugin are running; check the console for economy errors. |
+| Items do not match | Compare against [Item matching](#item-matching) (there is no mode to change) and enable `trade.debug-nbt-matching`. |
+| Cannot save trades | Data loading issues lock saving; see `/ct status`. |
 
-**Items not matching:**
-- Compare the items using the fixed matching rule above; there is no NBT matching mode to change.
-- Enable debug logging to see matching details
-- Verify item configurations in trade editor
+## Developer API
 
-### Debug Information
+`getNpcTrades()` and `TradeDataManager.snapshotTrades()` return detached maps with read-only recipes. Editing either map alone does not change the live catalog. To change it:
 
-Enable debug mode in `trade-settings.yml`:
-```yaml
-trade:
-  debug-nbt-matching: true
+1. Take a fresh `snapshotTrades()`.
+2. Use `TradeDraft.copy(existing)` to edit a recipe, or `new TradeData()` for a new one, and replace the affected entries.
+3. Call `commitTrades(snapshot)` on the server thread and check its boolean result.
+
+```java
+CitizenShop plugin = CitizenShop.getInstance();
+Map<String, Map<String, TradeData>> npcTrades = plugin.getNpcTrades();
+
+TradeManager tradeManager = plugin.getTradeManager();
+boolean canAfford = tradeManager.canAffordTrade(player, tradeData);
+boolean success = tradeManager.executeTrade(player, tradeData, times);
 ```
 
-This will log detailed information about item matching attempts.
+Catalog keys follow [Trade keys in `trades.yml`](#trade-keys-in-tradesyml).
 
-## Developer Information
+## Build from source
 
-**Author:** Fin12n<br>
-**Website:** [fin12n.github.io](https://fin12n.github.io)
+Requires JDK 21 and Maven.
 
-## Version Compatibility
+```bash
+cd source
+mvn package
+```
 
-- **Build:** [Spigot API 1.21, Citizens 2.0.33-SNAPSHOT and VaultAPI 1.7](source/pom.xml); use JDK 21 for this build. Java 8 bytecode targeting is not a Java 8 server support claim.
-- **Server:** [The descriptor declares API 1.20](source/src/main/resources/plugin.yml), which is not a compatibility guarantee. The archived runtime check used **3.1.4** on Paper 1.21.4. This revision still needs in-server validation with the exact server and provider versions before deployment.
+The JAR is written to `source/target/`. Dependencies and versions: [source/pom.xml](source/pom.xml).
+
+## Version compatibility
+
+- **Build**: Spigot API 1.21 with JDK 21 ([source/pom.xml](source/pom.xml)). The bytecode targets Java 8, but that is not a claim that Java 8 servers are supported.
+- **Server**: the [descriptor](source/src/main/resources/plugin.yml) declares `api-version: 1.20`, which is not a compatibility guarantee. Validate this build on your exact server and plugin versions before deploying.
+
+## Authors
+
+- **Fin12n**: author
+- **SalyVn**: co-author
 
 ## License
 
-- Upgrade: 20k VND/once
-- Resell: i took 20% for 1 plugin selled
+[PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+- You may use, modify and make your own versions of CitizenShop for noncommercial purposes.
+- Commercial use is not allowed, including selling the plugin or modified versions.
+- If you share copies, include the license and its `Required Notice` line.
