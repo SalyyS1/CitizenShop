@@ -19,11 +19,11 @@ Một số thông báo nên biết:
 | Khóa | Khi nào hiện |
 | --- | --- |
 | `no-permission` | Thiếu quyền dùng lệnh hoặc shop. |
-| `unknown-command` | Gõ lệnh con không tồn tại. Nội dung mặc định nhắc `/cs`; bạn có thể sửa thành `/ct`. |
+| `unknown-command` | Gõ lệnh con không tồn tại. Nội dung mặc định nhắc `/ct help`. File `config.yml` tạo từ bản cũ có thể vẫn ghi `/cs`; sửa lại thành `/ct help`. |
 | `trade-settlement-failed` | Kết quả giao dịch chưa được xác nhận. Xem [Xử lý sự cố](xu-ly-su-co.md#giao-dịch-chưa-được-xác-nhận). |
 | `data-issues-warning` | Admin vào game khi đang có lỗi nạp dữ liệu. |
 
-Nội dung của `/ct help` không lấy từ `config.yml`. Các khóa `help-*` và `debug-*` trong file mặc định hiện không được dùng.
+Nội dung của `/ct help` không lấy từ `config.yml`. Nếu `config.yml` cũ của bạn còn các khóa `help-*`, `debug-*` hoặc `error-loading-npcs`, có thể xóa đi vì plugin không dùng đến; để lại cũng không gây lỗi.
 
 ## gui.yml
 

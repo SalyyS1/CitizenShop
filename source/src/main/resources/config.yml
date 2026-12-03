@@ -36,7 +36,7 @@ messages:
   # Lệnh & Quyền
   only-players: "&cChỉ người chơi mới có thể sử dụng lệnh này!"
   no-permission: "&cBạn không có quyền sử dụng lệnh này!"
-  unknown-command: "&cLệnh không tồn tại! Sử dụng /cs để xem trợ giúp."
+  unknown-command: "&cLệnh không tồn tại! Sử dụng /ct help để xem trợ giúp."
   config-reloaded: "&a&l✓ &aĐã tải lại cấu hình CitizenShop!"
   config-reload-failed: "&cKhông thể tải lại cấu hình. Dữ liệu đang chạy không thay đổi."
   data-issues-warning: "&e[CitizenShop] Có {count} vấn đề khi nạp dữ liệu. Gõ &f/ct status &eđể xem cách sửa."
@@ -47,29 +47,11 @@ messages:
   data-issues-trades-read-only: "&eChỉ giao dịch hợp lệ được mở. Tạm khóa lưu trades.yml để bảo toàn dữ liệu lỗi. Xem &f/ct status&e."
   data-issues-repair: "&eSao lưu file, sửa mục được báo trong thư mục plugins/CitizenShop, rồi chạy &f/ct reload&e."
 
-  # Tin nhắn trợ giúp
-  help-header: "&e&l=== Lệnh CitizenTrade ==="
-  help-edit: "&a/ct edit &7- Mở GUI chỉnh sửa NPC."
-  help-reload: "&a/ct reload &7- Tải lại cấu hình."
-  help-debug: "&a/ct debug <player> &7- Debug trạng thái người chơi."
-
   # Tin nhắn lỗi
-  error-loading-npcs: "&cLỗi khi tải NPCs: {error}"
   no-npcs-found: "&cKhông tìm thấy NPC nào!"
   error-trade-data-not-found: "&cLỗi: Không tìm thấy dữ liệu giao dịch. Vui lòng thử lại."
   error-trade-not-exist: "&cLỗi: Giao dịch này không còn tồn tại."
   shop-no-trades: "&cNPC này hiện không có giao dịch nào."
-
-  # Tin nhắn Debug
-  debug-header: "&e&l=== Debug cho {player} ==="
-  debug-chat-input: "&7Chat Input: &f{value}"
-  debug-editing-npc: "&7Editing NPC: &f{value}"
-  debug-editing-trade: "&7Editing Trade ID: &f{value}"
-  debug-current-trade-npc: "&7Current Trade NPC: &f{value}"
-  debug-current-trade-id: "&7Current Trade ID: &f{value}"
-  debug-current-page: "&7Current Page: &f{value}"
-  debug-trade-type: "&7Current Trade Type: &f{value}"
-  debug-total-npcs: "&7Tổng số NPC có giao dịch: &f{value}"
 
   # Tin nhắn trong GUI giao dịch
   trade-tracker-format: "&7Trạng thái: &e{player_count} / {required_count}"
