@@ -1,16 +1,18 @@
 name: CitizenShop
 version: '${project.version}'
-main: org.quang1807.citizenstrade.CitizenShop
+main: org.salyvn.citizenstrade.CitizenShop
 api-version: '1.20'
-description: Professional NPC trading plugin with Citizens integration
-author: quang1807
-website: https://github.com/Fin12n/FancyShop
+description: NPC trading shops for Citizens and FancyNpcs
+authors: [Fin12n, SalyVn]
+website: https://github.com/SalyyS1/CitizenShop
 
 depend:
-  - Citizens
   - Vault
 
+# At least one NPC plugin is required; CitizenShop checks this on startup.
 softdepend:
+  - Citizens
+  - FancyNpcs
   - PlayerPoints
   - MMOItems
   - MythicLib

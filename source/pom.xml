@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.quang1807</groupId>
+    <groupId>org.salyvn</groupId>
     <artifactId>CitizenShop</artifactId>
     <version>3.1.5</version>
     <packaging>jar</packaging>
 
     <name>CitizenShop</name>
-    <description>Professional NPC trading plugin with Citizens integration</description>
+    <description>NPC trading shops for Citizens and FancyNpcs</description>
 
     <properties>
         <java.version>8</java.version>
